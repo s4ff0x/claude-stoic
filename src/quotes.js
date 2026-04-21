@@ -51,11 +51,6 @@ export const quotes = {
       source: "Meditations, 4.3",
     },
     {
-      text: "If you are distressed by anything external, the pain is not due to the thing itself, but to your estimate of it; and this you have the power to revoke at any moment",
-      author: "Marcus Aurelius",
-      source: "Meditations, 8.47",
-    },
-    {
       text: "It is not death that a man should fear, but he should fear never beginning to live",
       author: "Marcus Aurelius",
       source: "Meditations",
@@ -71,7 +66,7 @@ export const quotes = {
       source: "Meditations, 5.16",
     },
     {
-      text: "When you arise in the morning, think of what a precious privilege it is to be alive — to breathe, to think, to enjoy, to love",
+      text: "When you arise in the morning, think of what a precious privilege it is to be alive",
       author: "Marcus Aurelius",
       source: "Meditations",
     },
@@ -84,11 +79,6 @@ export const quotes = {
       text: "The object of life is not to be on the side of the majority, but to escape finding oneself in the ranks of the insane",
       author: "Marcus Aurelius",
       source: "Meditations",
-    },
-    {
-      text: "Accept the things to which fate binds you, and love the people with whom fate brings you together, and do so with all your heart",
-      author: "Marcus Aurelius",
-      source: "Meditations, 6.39",
     },
     {
       text: "Do every act of your life as though it were the very last act of your life",
@@ -120,11 +110,7 @@ export const quotes = {
       author: "Marcus Aurelius",
       source: "Meditations, 5.18",
     },
-    {
-      text: "Whenever you are about to find fault with someone, ask yourself the following question: What fault of mine most nearly resembles the one I am about to criticize",
-      author: "Marcus Aurelius",
-      source: "Meditations, 10.30",
-    },
+
     {
       text: "The universe is change; our life is what our thoughts make it",
       author: "Marcus Aurelius",
@@ -144,11 +130,6 @@ export const quotes = {
       text: "A man's worth is no greater than the worth of his ambitions",
       author: "Marcus Aurelius",
       source: "Meditations",
-    },
-    {
-      text: "Begin the morning by saying to thyself, I shall meet with the busybody, the ungrateful, arrogant, deceitful, envious, unsocial",
-      author: "Marcus Aurelius",
-      source: "Meditations, 2.1",
     },
   ],
   seneca: [
@@ -217,11 +198,7 @@ export const quotes = {
       author: "Seneca",
       source: "Letters, 101.10",
     },
-    {
-      text: "Nothing is a better proof of a well-ordered mind than a man's ability to stop just where he is and pass some time in his own company",
-      author: "Seneca",
-      source: "Letters",
-    },
+
     {
       text: "It is not that we have a short time to live, but that we waste much of it",
       author: "Seneca",
@@ -419,11 +396,7 @@ export const quotes = {
       author: "Epictetus",
       source: "Discourses, 3.1",
     },
-    {
-      text: "If anyone tells you that a certain person speaks ill of you, do not make excuses about what is said of you but answer, 'He was ignorant of my other faults, else he would not have mentioned these alone'",
-      author: "Epictetus",
-      source: "Enchiridion, 33",
-    },
+
     {
       text: "He is a wise man who does not grieve for the things which he has not, but rejoices for those which he has",
       author: "Epictetus",
@@ -491,18 +464,8 @@ export const quotes = {
       author: "Zeno of Citium",
       source: "Diogenes Laertius, 7.149",
     },
-    {
-      text: "The avaricious man is like the barren sandy ground of the desert which sucks in all the rain and dew with greediness, but yields no fruitful herbs or plants for the benefit of others",
-      author: "Zeno of Citium",
-      source: "attributed",
-    },
   ],
   cleanthes: [
-    {
-      text: "Lead me, O Zeus, and thou Destiny, wherever your decrees have fixed my lot. I follow willingly; and were I not willing, wicked and wretched, I would follow still",
-      author: "Cleanthes",
-      source: "Hymn, preserved in Epictetus, Enchiridion 53",
-    },
     {
       text: "The fates lead him who will; him who won't, they drag",
       author: "Cleanthes",
@@ -530,11 +493,7 @@ export const quotes = {
       author: "Chrysippus",
       source: "Diogenes Laertius, 7.182",
     },
-    {
-      text: "The wise man wants for nothing and yet needs everything, while the fool has use for nothing, since he does not understand how to use anything, but is in want of everything",
-      author: "Chrysippus",
-      source: "Stobaeus",
-    },
+
     {
       text: "Virtue is a harmonious disposition, choice-worthy for its own sake",
       author: "Chrysippus",
@@ -542,16 +501,6 @@ export const quotes = {
     },
   ],
   musonius: [
-    {
-      text: "If you accomplish something good with hard work, the labor passes quickly, but the good endures; if you do something shameful in pursuit of pleasure, the pleasure passes quickly, but the shame endures",
-      author: "Musonius Rufus",
-      source: "Lectures, fragment 51",
-    },
-    {
-      text: "We would not complain about eating the same food every day, nor about seeing the same sun, nor breathing the same air; we should likewise accept the same virtues",
-      author: "Musonius Rufus",
-      source: "Lectures",
-    },
     {
       text: "Since every man dies, it is better to die with distinction than to live long",
       author: "Musonius Rufus",
@@ -589,11 +538,7 @@ export const quotes = {
       author: "Cato the Younger",
       source: "attributed",
     },
-    {
-      text: "Wise men profit more from fools than fools from wise men; for the wise men shun the mistakes of fools, but fools do not imitate the successes of the wise",
-      author: "Cato the Younger",
-      source: "attributed via Plutarch",
-    },
+
     {
       text: "After I am dead I would rather have people ask why I have no monument than why I have one",
       author: "Cato the Elder",
@@ -612,7 +557,7 @@ export const quotes = {
   ],
   hecato: [
     {
-      text: "I will show you a love potion without medicine, without herbs, without any witch's magic — if you wish to be loved, love",
+      text: "I will show you a love potion without medicine — if you wish to be loved, love",
       author: "Hecato of Rhodes",
       source: "quoted by Seneca, Letters, 9.6",
     },
