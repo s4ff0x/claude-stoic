@@ -1,0 +1,40 @@
+{
+  "name": "claude-stoic",
+  "version": "0.1.0",
+  "description": "Populate Claude Code spinner verbs with Stoic philosophy quotes.",
+  "type": "module",
+  "bin": {
+    "claude-stoic": "bin/cli.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "claude-code",
+    "claude",
+    "stoic",
+    "stoicism",
+    "spinner",
+    "cli",
+    "philosophy"
+  ],
+  "author": "Anton Mendelson",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/s4ff0x/claude-stoic.git"
+  },
+  "homepage": "https://github.com/s4ff0x/claude-stoic#readme",
+  "bugs": {
+    "url": "https://github.com/s4ff0x/claude-stoic/issues"
+  },
+  "dependencies": {
+    "@clack/prompts": "^0.11.0"
+  }
+}
