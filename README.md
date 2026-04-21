@@ -1,12 +1,27 @@
 # claude-stoic
 
-Populate [Claude Code](https://claude.com/claude-code) spinner verbs with quotes from Stoic philosophy. One command, zero install.
+> Make [Claude Code](https://claude.com/claude-code) quote Marcus Aurelius while it thinks.
+
+[![npm version](https://img.shields.io/npm/v/claude-stoic.svg)](https://www.npmjs.com/package/claude-stoic)
+[![npm downloads](https://img.shields.io/npm/dm/claude-stoic.svg)](https://www.npmjs.com/package/claude-stoic)
+[![license](https://img.shields.io/npm/l/claude-stoic.svg)](./LICENSE)
+[![node](https://img.shields.io/node/v/claude-stoic.svg)](https://nodejs.org)
+
+Replaces Claude Code's default spinner verbs with curated quotes from Stoic philosophers — Marcus Aurelius, Seneca, Epictetus, Zeno, Chrysippus, Musonius Rufus, and more. One command, zero install.
+
+<p align="center">
+  <img src="./assets/example.png" alt="claude-stoic example" width="720">
+</p>
 
 ```bash
 npx claude-stoic
 ```
 
-That's it. The spinner that shows while Claude is thinking will now quote Marcus Aurelius, Seneca, and Epictetus instead of the defaults.
+## Why
+
+Coding can feel like firefighting. The Stoics spent 500 years writing about how to stay calm under pressure. Pair the two. Every spinner tick becomes a small reminder:
+
+> *The obstacle becomes the way* — Marcus Aurelius (Meditations, 5.20)
 
 ## What it does
 
@@ -16,19 +31,18 @@ Writes a `spinnerVerbs` block into your Claude Code `settings.json`:
 "spinnerVerbs": {
   "mode": "replace",
   "verbs": [
-    "You have power over your mind — not outside events",
-    "The impediment to action advances action. What stands in the way becomes the way",
-    "We suffer more often in imagination than in reality",
-    "..."
+    "Power over mind, not events — there lies your strength — Marcus Aurelius (Meditations)",
+    "We suffer more in imagination than in reality — Seneca (Letters, 13.4)",
+    "Not events disturb us, but our opinions of them — Epictetus (Enchiridion, 5)"
   ]
 }
 ```
 
-Existing settings are preserved — only the `spinnerVerbs` key is touched.
+Existing settings are preserved. Only the `spinnerVerbs` key is touched.
 
 ## Usage
 
-### Interactive (recommended)
+### Interactive
 
 ```bash
 npx claude-stoic
@@ -39,7 +53,7 @@ Prompts for scope (global vs. project). If `spinnerVerbs` already exists, prompt
 ### Scripted
 
 ```bash
-# Global, all sources, overwrite any existing verbs
+# Global, all sources, overwrite existing verbs
 npx claude-stoic --global --mode replace --yes
 
 # Project-local, only Aurelius + Seneca
@@ -73,20 +87,38 @@ npx claude-stoic --remove --global
 npx claude-stoic --list
 ```
 
-- `aurelius` — Marcus Aurelius, *Meditations*
-- `seneca` — Seneca, *Letters* and essays
-- `epictetus` — Epictetus, *Discourses* and *Enchiridion*
-- `general` — Stoic maxims and Latin tags
+| Key | Author | Works |
+|-----|--------|-------|
+| `aurelius` | Marcus Aurelius | *Meditations* |
+| `seneca` | Seneca | *Letters*, *On the Shortness of Life*, *On Anger*, *On Providence* |
+| `epictetus` | Epictetus | *Discourses*, *Enchiridion*, *Fragments* |
+| `zeno` | Zeno of Citium | via Diogenes Laertius, Stobaeus |
+| `cleanthes` | Cleanthes | *Hymn to Zeus*, via Seneca |
+| `chrysippus` | Chrysippus | via Diogenes Laertius |
+| `musonius` | Musonius Rufus | *Lectures* |
+| `cato` | Cato (Elder & Younger) | via Plutarch |
+| `hecato` | Hecato of Rhodes | via Seneca |
+| `general` | Mixed | Stoic maxims, Latin tags (memento mori, amor fati, etc.) |
+
+Each quote ships with primary source citation where known.
 
 ## Want your own quotes?
 
-This package is intentionally opinionated — only Stoic quotes ship in the bundle. If you want to mix in other verbs, edit `settings.json` directly after running `claude-stoic`. The merge behavior respects existing verbs in `append` mode.
+Opinionated on purpose — only Stoic quotes ship in the bundle. To mix in others, edit `settings.json` directly after running `claude-stoic`. `append` mode respects existing verbs.
 
 ## Requirements
 
-- Node.js 18 or newer
-- A plain JSON `settings.json` (no `//` or `/* */` comments)
+- Node.js 18+
+- Plain JSON `settings.json` (no `//` or `/* */` comments)
+
+## Contributing
+
+PRs welcome. Guidelines for new quotes:
+
+- Prefer primary-source citations (*Meditations, 5.20* beats "attributed")
+- Keep quotes short — spinner has one line to render
+- Translate for clarity without losing meaning
 
 ## License
 
-MIT — Anton Mendelson
+MIT © [Anton Mendelson](https://github.com/s4ff0x)
