@@ -1,6 +1,6 @@
 {
   "name": "claude-stoic",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Populate Claude Code spinner verbs with Stoic philosophy quotes.",
   "type": "module",
   "bin": {
