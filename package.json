@@ -1,6 +1,6 @@
 {
   "name": "claude-stoic",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "description": "Render Stoic philosophy quotes in the Claude Code status line.",
   "type": "module",
   "bin": {
