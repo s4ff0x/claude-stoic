@@ -3,79 +3,75 @@
 [![npm version](https://img.shields.io/npm/v/claude-stoic.svg)](https://www.npmjs.com/package/claude-stoic)
 [![npm downloads](https://img.shields.io/npm/dm/claude-stoic.svg)](https://www.npmjs.com/package/claude-stoic)
 [![license](https://img.shields.io/npm/l/claude-stoic.svg)](./LICENSE)
-[![node](https://img.shields.io/node/v/claude-stoic.svg)](https://nodejs.org)
 
-Replaces Claude Code's default spinner verbs with curated quotes from Stoic philosophers — Marcus Aurelius, Seneca, Epictetus, Zeno, Chrysippus, Musonius Rufus, and more. One command, zero install.
+Puts a Stoic quote in your Claude Code status line. One quote per session, picked at startup, stable until you restart.
+
+```bash
+npx claude-stoic
+```
 
 ![claude-stoic example](./assets/example.png)
 
+## Install
+
+Interactive (picks scope + emoji prefix):
+
 ```bash
 npx claude-stoic
 ```
 
-## Why
+Non-interactive:
 
-Coding can feel like firefighting. The Stoics spent 500 years writing about how to stay calm under pressure. Pair the two. Every spinner tick becomes a small reminder:
+```bash
+npx claude-stoic --global --yes --icon "🏛️"
+npx claude-stoic --project --source aurelius,seneca --yes
+```
 
-> _The obstacle becomes the way_ — Marcus Aurelius (Meditations, 5.20)
+Then restart Claude Code.
 
-## What it does
+## What it touches
 
-Writes a `spinnerVerbs` block into your Claude Code `settings.json`:
+Writes two things:
+
+1. `~/.claude/claude-stoic/` (or `./.claude/claude-stoic/` with `--project`) — `statusline.js` + `quotes.json`.
+2. `~/.claude/settings.json` — sets `statusLine` to run the script.
 
 ```json
-"spinnerVerbs": {
-  "mode": "replace",
-  "verbs": [
-    "Power over mind, not events — there lies your strength — Marcus Aurelius (Meditations)",
-    "We suffer more in imagination than in reality — Seneca (Letters, 13.4)",
-    "Not events disturb us, but our opinions of them — Epictetus (Enchiridion, 5)"
-  ]
+{
+  "statusLine": {
+    "type": "command",
+    "command": "node \"/Users/you/.claude/claude-stoic/statusline.js\" --icon \"🏛️\""
+  }
 }
 ```
 
-Existing settings are preserved. Only the `spinnerVerbs` key is touched.
+If you already have a `statusLine` set, you'll be asked before it's overwritten.
 
-## Usage
-
-### Interactive
+## Uninstall
 
 ```bash
-npx claude-stoic
-```
-
-Prompts for scope (global vs. project). If `spinnerVerbs` already exists, prompts for merge mode (replace vs. append).
-
-### Scripted
-
-```bash
-# Global, all sources, overwrite existing verbs
-npx claude-stoic --global --mode replace --yes
-
-# Project-local, only Aurelius + Seneca
-npx claude-stoic --project --source aurelius,seneca
-
-# Preview without writing
-npx claude-stoic --dry-run
-
-# Remove
 npx claude-stoic --remove --global
+# or
+npx claude-stoic --remove --project
 ```
+
+Deletes the `statusLine` entry and the install dir. Leaves the rest of `settings.json` alone.
 
 ## Flags
 
-| Flag                       | Description                                  |
-| -------------------------- | -------------------------------------------- |
-| `--global`                 | Write to `~/.claude/settings.json` (default) |
-| `--project`                | Write to `./.claude/settings.json`           |
-| `--source <csv>`           | Comma-separated source keys (default: all)   |
-| `--mode <replace\|append>` | Merge strategy when verbs already exist      |
-| `--remove`                 | Delete `spinnerVerbs` from settings and exit |
-| `--dry-run`                | Print would-write JSON, no file changes      |
-| `--list`                   | List available sources and counts            |
-| `--yes`, `-y`              | Skip all prompts                             |
-| `--help`, `-h`             | Show help                                    |
-| `--version`, `-v`          | Show version                                 |
+| Flag             | Default     | Notes                                              |
+| ---------------- | ----------- | -------------------------------------------------- |
+| `--global`       | yes         | Install into `~/.claude/`                          |
+| `--project`      |             | Install into `./.claude/`                          |
+| `--source <csv>` | all         | Pick from a subset, e.g. `aurelius,seneca`         |
+| `--icon <text>`  |             | Raw prefix, no brackets (e.g. `🏛️`)               |
+| `--label <text>` | `STOIC`     | Bracketed prefix (`[STOIC]`). Ignored if `--icon`. |
+| `--remove`       |             | Uninstall                                          |
+| `--dry-run`      |             | Print what would change                            |
+| `--list`         |             | List sources + counts                              |
+| `--yes`, `-y`    |             | Skip prompts                                       |
+| `--help`, `-h`   |             |                                                    |
+| `--version`,`-v` |             |                                                    |
 
 ## Sources
 
@@ -83,37 +79,41 @@ npx claude-stoic --remove --global
 npx claude-stoic --list
 ```
 
-| Key          | Author                 | Works                                                              |
-| ------------ | ---------------------- | ------------------------------------------------------------------ |
-| `aurelius`   | Marcus Aurelius        | _Meditations_                                                      |
-| `seneca`     | Seneca                 | _Letters_, _On the Shortness of Life_, _On Anger_, _On Providence_ |
-| `epictetus`  | Epictetus              | _Discourses_, _Enchiridion_, _Fragments_                           |
-| `zeno`       | Zeno of Citium         | via Diogenes Laertius, Stobaeus                                    |
-| `cleanthes`  | Cleanthes              | _Hymn to Zeus_, via Seneca                                         |
-| `chrysippus` | Chrysippus             | via Diogenes Laertius                                              |
-| `musonius`   | Musonius Rufus         | _Lectures_                                                         |
-| `cato`       | Cato (Elder & Younger) | via Plutarch                                                       |
-| `hecato`     | Hecato of Rhodes       | via Seneca                                                         |
-| `general`    | Mixed                  | Stoic maxims, Latin tags (memento mori, amor fati, etc.)           |
+| Key          | Author                                              |
+| ------------ | --------------------------------------------------- |
+| `aurelius`   | Marcus Aurelius                                     |
+| `seneca`     | Seneca                                              |
+| `epictetus`  | Epictetus                                           |
+| `zeno`       | Zeno of Citium (via Diogenes Laertius, Stobaeus)    |
+| `cleanthes`  | Cleanthes                                           |
+| `chrysippus` | Chrysippus (via Diogenes Laertius)                  |
+| `musonius`   | Musonius Rufus                                      |
+| `cato`       | Cato (via Plutarch)                                 |
+| `hecato`     | Hecato of Rhodes (via Seneca)                       |
+| `general`    | Mixed maxims, Latin tags (memento mori, amor fati)  |
 
-Each quote ships with primary source citation where known.
+## How the per-session lock works
 
-## Want your own quotes?
+Claude Code re-runs the status-line command on every render (mode toggles, keypresses, etc). To avoid flicker, the script caches the chosen quote keyed by `session_id` (read from the JSON Claude Code pipes to stdin). Cache lives at `$TMPDIR/claude-stoic-cache/`. New session, new quote.
 
-Opinionated on purpose — only Stoic quotes ship in the bundle. To mix in others, edit `settings.json` directly after running `claude-stoic`. `append` mode respects existing verbs.
+Want a new quote without restarting? Delete that dir:
+
+```bash
+rm -rf "$TMPDIR/claude-stoic-cache"
+```
+
+## Custom quotes
+
+Edit the installed `quotes.json` directly, or point `statusLine.command` at your own script. The bundle only ships Stoics on purpose.
 
 ## Requirements
 
-- Node.js 18+
-- Plain JSON `settings.json` (no `//` or `/* */` comments)
+- Node 18+
+- `settings.json` must be plain JSON (no `//` or `/* */` comments)
 
 ## Contributing
 
-PRs welcome. Guidelines for new quotes:
-
-- Prefer primary-source citations (_Meditations, 5.20_ beats "attributed")
-- Keep quotes short — spinner has one line to render
-- Translate for clarity without losing meaning
+PRs for new quotes welcome. Keep them short — one status-line row. Cite the primary source if you have it (`Meditations, 5.20` beats "attributed").
 
 ## License
 

@@ -1,7 +1,15 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import {
+  readFileSync,
+  writeFileSync,
+  existsSync,
+  mkdirSync,
+  copyFileSync,
+  rmSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { join, dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { stdin, stdout } from "node:process";
 import {
   intro,
@@ -11,27 +19,28 @@ import {
   cancel,
   isCancel,
   note,
-  log
+  text,
 } from "@clack/prompts";
-import { quotes, formatQuote } from "../src/quotes.js";
+import { quotes } from "../src/quotes.js";
 
 const PKG = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8")
 );
 
 const HELP = `claude-stoic v${PKG.version}
-Populate Claude Code spinner verbs with Stoic philosophy quotes.
+Render Stoic philosophy quotes in the Claude Code status line.
 
 Usage:
   npx claude-stoic [flags]
 
 Flags:
-  --global              Write to ~/.claude/settings.json (default)
-  --project             Write to ./.claude/settings.json
+  --global              Install into ~/.claude/ (default)
+  --project             Install into ./.claude/
   --source <csv>        Comma-separated source keys (default: all)
-  --mode <replace|append>  Merge strategy when verbs already exist
-  --remove              Delete spinnerVerbs from settings and exit
-  --dry-run             Print would-write JSON, no file changes
+  --label <text>        Bracketed text prefix (default: STOIC → "[STOIC]")
+  --icon <text>         Raw prefix, no brackets (e.g. emoji 🏛️). Overrides --label
+  --remove              Remove statusLine + installed files and exit
+  --dry-run             Show what would change, no file writes
   --list                List available sources and counts, exit
   --yes, -y             Skip all prompts
   --help, -h            Show this help
@@ -42,22 +51,39 @@ Available sources: ${Object.keys(quotes).join(", ")}
 Examples:
   npx claude-stoic
   npx claude-stoic --project --source aurelius,seneca
-  npx claude-stoic --mode replace --yes
+  npx claude-stoic --yes
   npx claude-stoic --remove --global
 `;
+
+const INSTALL_DIRNAME = "claude-stoic";
+const STATUSLINE_FILENAME = "statusline.js";
+const QUOTES_FILENAME = "quotes.json";
+
+const ICON_CHOICES = [
+  { value: "🏛️", label: "🏛️  Temple" },
+  { value: "📜", label: "📜  Scroll" },
+  { value: "☯️", label: "☯️  Yin-yang" },
+  { value: "🪨", label: "🪨  Stone" },
+  { value: "🦉", label: "🦉  Owl" },
+  { value: "⚖️", label: "⚖️  Scales" },
+  { value: "💪", label: "💪  Strength" },
+  { value: "🧠", label: "🧠  Mind" },
+  { value: "✏️", label: "✏️   Pencil" },
+];
 
 function parseArgs(argv) {
   const args = {
     global: false,
     project: false,
     source: null,
-    mode: null,
+    label: null,
+    icon: null,
     remove: false,
     dryRun: false,
     list: false,
     yes: false,
     help: false,
-    version: false
+    version: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -65,7 +91,8 @@ function parseArgs(argv) {
       case "--global": args.global = true; break;
       case "--project": args.project = true; break;
       case "--source": args.source = argv[++i]; break;
-      case "--mode": args.mode = argv[++i]; break;
+      case "--label": args.label = argv[++i]; break;
+      case "--icon": args.icon = argv[++i]; break;
       case "--remove": args.remove = true; break;
       case "--dry-run": args.dryRun = true; break;
       case "--list": args.list = true; break;
@@ -92,9 +119,18 @@ function bail(msg) {
   process.exit(1);
 }
 
-function resolveSettingsPath(scope) {
-  if (scope === "global") return join(homedir(), ".claude", "settings.json");
-  return resolve(process.cwd(), ".claude", "settings.json");
+function claudeDir(scope) {
+  return scope === "global"
+    ? join(homedir(), ".claude")
+    : resolve(process.cwd(), ".claude");
+}
+
+function settingsPath(scope) {
+  return join(claudeDir(scope), "settings.json");
+}
+
+function installDir(scope) {
+  return join(claudeDir(scope), INSTALL_DIRNAME);
 }
 
 function readSettings(path) {
@@ -103,7 +139,7 @@ function readSettings(path) {
   if (/^\s*\/\//m.test(raw) || /\/\*[\s\S]*?\*\//.test(raw)) {
     die(
       `Settings file contains comments: ${path}\n` +
-      `claude-stoic requires plain JSON. Remove comments and retry.`
+        `claude-stoic requires plain JSON. Remove comments and retry.`
     );
   }
   try {
@@ -118,32 +154,36 @@ function writeSettings(path, data) {
   writeFileSync(path, JSON.stringify(data, null, 2) + "\n", "utf8");
 }
 
-function collectQuotes(sourceCsv) {
+function validateSources(sourceCsv) {
+  if (!sourceCsv) return null;
   const validKeys = Object.keys(quotes);
-  let keys = validKeys;
-  if (sourceCsv) {
-    keys = sourceCsv.split(",").map((s) => s.trim()).filter(Boolean);
-    const bad = keys.filter((k) => !validKeys.includes(k));
-    if (bad.length) {
-      die(
-        `Unknown source key(s): ${bad.join(", ")}\n` +
+  const keys = sourceCsv.split(",").map((s) => s.trim()).filter(Boolean);
+  const bad = keys.filter((k) => !validKeys.includes(k));
+  if (bad.length) {
+    die(
+      `Unknown source key(s): ${bad.join(", ")}\n` +
         `Valid keys: ${validKeys.join(", ")}`
-      );
-    }
+    );
   }
-  const merged = [];
-  const seen = new Set();
-  for (const k of keys) {
-    for (const q of quotes[k]) {
-      const formatted = formatQuote(q);
-      if (!seen.has(formatted)) {
-        seen.add(formatted);
-        merged.push(formatted);
-      }
-    }
-  }
-  if (merged.length === 0) die("No quotes collected from given sources.");
-  return merged;
+  return keys.join(",");
+}
+
+function buildCommand(scriptPath, sourceCsv, label, icon) {
+  const parts = [`node "${scriptPath}"`];
+  if (sourceCsv) parts.push(`--source ${sourceCsv}`);
+  if (icon) parts.push(`--icon "${icon}"`);
+  else if (label) parts.push(`--label "${label}"`);
+  return parts.join(" ");
+}
+
+function isOurStatusLine(sl) {
+  return (
+    sl &&
+    typeof sl === "object" &&
+    sl.type === "command" &&
+    typeof sl.command === "string" &&
+    sl.command.includes(`${INSTALL_DIRNAME}/${STATUSLINE_FILENAME}`)
+  );
 }
 
 function isTTY() {
@@ -153,6 +193,26 @@ function isTTY() {
 function handleCancel(value, msg = "Aborted.") {
   if (isCancel(value)) bail(msg);
   return value;
+}
+
+function pkgRoot() {
+  return dirname(dirname(fileURLToPath(import.meta.url)));
+}
+
+function copyAssets(destDir) {
+  mkdirSync(destDir, { recursive: true });
+  const root = pkgRoot();
+  copyFileSync(
+    join(root, "src", STATUSLINE_FILENAME),
+    join(destDir, STATUSLINE_FILENAME)
+  );
+  // Serialize quotes module to plain JSON so the runtime script has no
+  // dependency on this package after install.
+  writeFileSync(
+    join(destDir, QUOTES_FILENAME),
+    JSON.stringify(quotes, null, 2) + "\n",
+    "utf8"
+  );
 }
 
 async function main() {
@@ -169,9 +229,6 @@ async function main() {
   }
 
   if (args.global && args.project) die("Pass only one of --global / --project.");
-  if (args.mode && !["replace", "append"].includes(args.mode)) {
-    die(`--mode must be "replace" or "append", got: ${args.mode}`);
-  }
 
   const interactive = isTTY() && !args.yes;
   if (interactive) intro(`claude-stoic v${PKG.version}`);
@@ -183,100 +240,145 @@ async function main() {
   else {
     scope = handleCancel(
       await select({
-        message: "Where should verbs be written?",
+        message: "Where should the status line be installed?",
         options: [
-          { value: "global", label: "Global", hint: "~/.claude/settings.json" },
-          { value: "project", label: "Project", hint: "./.claude/settings.json" }
+          { value: "global", label: "Global", hint: "~/.claude/" },
+          { value: "project", label: "Project", hint: "./.claude/" },
         ],
-        initialValue: "global"
+        initialValue: "global",
       })
     );
   }
 
-  const path = resolveSettingsPath(scope);
-  const settings = readSettings(path);
+  const setPath = settingsPath(scope);
+  const instDir = installDir(scope);
+  const scriptPath = join(instDir, STATUSLINE_FILENAME);
+  const settings = readSettings(setPath);
 
   if (args.remove) {
-    if (!settings.spinnerVerbs) {
-      if (interactive) outro(`No spinnerVerbs key in ${path}. Nothing to remove.`);
-      else stdout.write(`No spinnerVerbs key in ${path}. Nothing to remove.\n`);
+    const hadOurs = isOurStatusLine(settings.statusLine);
+    const hadInstall = existsSync(instDir);
+    if (!hadOurs && !hadInstall) {
+      const msg = `Nothing to remove for scope=${scope}.`;
+      if (interactive) outro(msg);
+      else stdout.write(msg + "\n");
       return;
     }
     if (interactive) {
       const ok = handleCancel(
         await confirm({
-          message: `Remove spinnerVerbs from ${path}?`,
-          initialValue: false
+          message: `Remove claude-stoic from ${claudeDir(scope)}?`,
+          initialValue: true,
         })
       );
       if (!ok) bail("Aborted.");
     }
-    delete settings.spinnerVerbs;
     if (args.dryRun) {
-      note(JSON.stringify(settings, null, 2), "[dry-run] Would write");
+      const next = { ...settings };
+      if (hadOurs) delete next.statusLine;
+      note(
+        `Would delete: ${instDir}\nWould write: ${setPath}\n${JSON.stringify(next, null, 2)}`,
+        "[dry-run]"
+      );
       if (interactive) outro("Dry-run complete.");
       return;
     }
-    writeSettings(path, settings);
-    const msg = `Removed spinnerVerbs from ${path}`;
-    if (interactive) outro(msg); else stdout.write(msg + "\n");
+    if (hadOurs) {
+      delete settings.statusLine;
+      writeSettings(setPath, settings);
+    }
+    if (hadInstall) {
+      rmSync(instDir, { recursive: true, force: true });
+    }
+    const msg = `Removed claude-stoic from ${claudeDir(scope)}`;
+    if (interactive) outro(msg);
+    else stdout.write(msg + "\n");
     return;
   }
 
-  const newQuotes = collectQuotes(args.source);
-  const existing = settings.spinnerVerbs?.verbs ?? [];
-  const hasExisting = Array.isArray(existing) && existing.length > 0;
+  const sourceCsv = validateSources(args.source);
+  let label = args.label || null;
+  let icon = args.icon || null;
 
-  let mode = args.mode;
-  if (!mode) {
-    if (!hasExisting || args.yes) {
-      mode = "append";
-    } else if (interactive) {
-      mode = handleCancel(
-        await select({
-          message: `spinnerVerbs already has ${existing.length} verbs. How to merge?`,
-          options: [
-            { value: "append", label: "Append", hint: "keep existing, add new ones" },
-            { value: "replace", label: "Replace", hint: `overwrite all ${existing.length} existing` }
-          ],
-          initialValue: "append"
+  // Interactive prefix picker — only if user passed neither --icon nor --label.
+  if (interactive && !icon && !label) {
+    const pick = handleCancel(
+      await select({
+        message: "Choose a prefix for the status line:",
+        options: [
+          ...ICON_CHOICES,
+          { value: "__custom__", label: "⌨️   Custom emoji or text" },
+          { value: "__label__", label: "[STOIC]  Bracketed text (default)" },
+        ],
+        initialValue: "🏛️",
+      })
+    );
+    if (pick === "__custom__") {
+      const custom = handleCancel(
+        await text({
+          message: "Enter prefix (emoji or short text):",
+          placeholder: "🏛️",
+          validate: (v) => (v && v.trim() ? undefined : "Cannot be empty."),
         })
       );
+      icon = custom.trim();
+    } else if (pick === "__label__") {
+      // Leave both null → renderer falls back to "[STOIC]".
     } else {
-      die("No TTY and no --mode flag. Pass --mode replace|append.");
+      icon = pick;
     }
   }
 
-  let finalVerbs;
-  if (mode === "replace") {
-    finalVerbs = newQuotes;
-  } else {
-    const seen = new Set(existing);
-    finalVerbs = [...existing];
-    for (const q of newQuotes) {
-      if (!seen.has(q)) {
-        seen.add(q);
-        finalVerbs.push(q);
-      }
+  // Handle pre-existing foreign statusLine.
+  if (
+    settings.statusLine &&
+    !isOurStatusLine(settings.statusLine) &&
+    !args.dryRun
+  ) {
+    if (interactive) {
+      const ok = handleCancel(
+        await confirm({
+          message: `An existing statusLine is set in ${setPath}. Overwrite?`,
+          initialValue: false,
+        })
+      );
+      if (!ok) bail("Aborted. Existing statusLine preserved.");
+    } else if (!args.yes) {
+      die(
+        `Existing statusLine in ${setPath}. Pass --yes to overwrite, or --remove first.`
+      );
     }
   }
 
-  settings.spinnerVerbs = { mode: "replace", verbs: finalVerbs };
+  const command = buildCommand(scriptPath, sourceCsv, label, icon);
+  settings.statusLine = { type: "command", command };
 
   if (args.dryRun) {
     if (interactive) {
-      note(`Would write to ${path}\n${finalVerbs.length} verbs (mode: ${mode})`, "[dry-run]");
+      note(
+        `Would install assets: ${instDir}\nWould write: ${setPath}\n` +
+          `statusLine.command: ${command}`,
+        "[dry-run]"
+      );
       outro("Dry-run complete.");
     } else {
-      stdout.write(`[dry-run] Would write to ${path}:\n`);
+      stdout.write(`[dry-run] Would install assets: ${instDir}\n`);
+      stdout.write(`[dry-run] Would write: ${setPath}\n`);
       stdout.write(`${JSON.stringify(settings, null, 2)}\n`);
     }
     return;
   }
 
-  writeSettings(path, settings);
-  const msg = `Wrote ${finalVerbs.length} verbs to ${path} (mode: ${mode})`;
-  if (interactive) outro(msg); else stdout.write(msg + "\n");
+  copyAssets(instDir);
+  writeSettings(setPath, settings);
+
+  const msg =
+    `Installed claude-stoic status line.\n` +
+    `  assets:   ${instDir}\n` +
+    `  settings: ${setPath}\n` +
+    `Restart Claude Code (or open a new session) to see quotes below the prompt.`;
+  if (interactive) outro(msg);
+  else stdout.write(msg + "\n");
 }
 
 main().catch((e) => die(`Error: ${e.message}`));
