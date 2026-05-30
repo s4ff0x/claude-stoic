@@ -16,12 +16,13 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const CACHE_DIR = join(tmpdir(), "claude-stoic-cache");
 
 function parseArgs(argv) {
-  const out = { source: null, label: null, icon: null, plain: false };
+  const out = { source: null, label: null, icon: null, noPrefix: false, plain: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--source") out.source = argv[++i];
     else if (a === "--label") out.label = argv[++i];
     else if (a === "--icon") out.icon = argv[++i];
+    else if (a === "--no-prefix") out.noPrefix = true;
     else if (a === "--plain") out.plain = true;
   }
   return out;
@@ -108,6 +109,14 @@ function main() {
   const q = getOrPickQuote(all, args.source, sessionId);
   if (!q) return;
   const text = format(q);
+  if (args.noPrefix) {
+    if (args.plain) {
+      stdout.write(text);
+    } else {
+      stdout.write(`\x1b[2;3m${text}\x1b[0m`);
+    }
+    return;
+  }
   const prefixRaw = args.icon ?? `[${args.label ?? "STOIC"}]`;
   if (args.plain) {
     stdout.write(`${prefixRaw} ${text}`);

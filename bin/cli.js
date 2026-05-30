@@ -39,6 +39,7 @@ Flags:
   --source <csv>        Comma-separated source keys (default: all)
   --label <text>        Bracketed text prefix (default: STOIC → "[STOIC]")
   --icon <text>         Raw prefix, no brackets (e.g. emoji 🏛️). Overrides --label
+  --no-prefix           No prefix at all — quote only (default)
   --remove              Remove statusLine + installed files and exit
   --dry-run             Show what would change, no file writes
   --list                List available sources and counts, exit
@@ -78,6 +79,7 @@ function parseArgs(argv) {
     source: null,
     label: null,
     icon: null,
+    noPrefix: false,
     remove: false,
     dryRun: false,
     list: false,
@@ -93,6 +95,7 @@ function parseArgs(argv) {
       case "--source": args.source = argv[++i]; break;
       case "--label": args.label = argv[++i]; break;
       case "--icon": args.icon = argv[++i]; break;
+      case "--no-prefix": args.noPrefix = true; break;
       case "--remove": args.remove = true; break;
       case "--dry-run": args.dryRun = true; break;
       case "--list": args.list = true; break;
@@ -168,10 +171,11 @@ function validateSources(sourceCsv) {
   return keys.join(",");
 }
 
-function buildCommand(scriptPath, sourceCsv, label, icon) {
+function buildCommand(scriptPath, sourceCsv, label, icon, noPrefix) {
   const parts = [`node "${scriptPath}"`];
   if (sourceCsv) parts.push(`--source ${sourceCsv}`);
-  if (icon) parts.push(`--icon "${icon}"`);
+  if (noPrefix) parts.push(`--no-prefix`);
+  else if (icon) parts.push(`--icon "${icon}"`);
   else if (label) parts.push(`--label "${label}"`);
   return parts.join(" ");
 }
@@ -299,21 +303,25 @@ async function main() {
   const sourceCsv = validateSources(args.source);
   let label = args.label || null;
   let icon = args.icon || null;
+  let noPrefix = args.noPrefix;
 
-  // Interactive prefix picker — only if user passed neither --icon nor --label.
-  if (interactive && !icon && !label) {
+  // Interactive prefix picker — only if user passed no prefix-related flags.
+  if (interactive && !icon && !label && !noPrefix) {
     const pick = handleCancel(
       await select({
         message: "Choose a prefix for the status line:",
         options: [
+          { value: "__none__", label: "(none)  No prefix (default)" },
           ...ICON_CHOICES,
           { value: "__custom__", label: "⌨️   Custom emoji or text" },
-          { value: "__label__", label: "[STOIC]  Bracketed text (default)" },
+          { value: "__label__", label: "[STOIC]  Bracketed text" },
         ],
-        initialValue: "🏛️",
+        initialValue: "__none__",
       })
     );
-    if (pick === "__custom__") {
+    if (pick === "__none__") {
+      noPrefix = true;
+    } else if (pick === "__custom__") {
       const custom = handleCancel(
         await text({
           message: "Enter prefix (emoji or short text):",
@@ -328,6 +336,9 @@ async function main() {
       icon = pick;
     }
   }
+
+  // No prefix chosen anywhere (incl. non-interactive --yes) → default to none.
+  if (!icon && !label && !noPrefix) noPrefix = true;
 
   // Handle pre-existing foreign statusLine.
   if (
@@ -350,7 +361,7 @@ async function main() {
     }
   }
 
-  const command = buildCommand(scriptPath, sourceCsv, label, icon);
+  const command = buildCommand(scriptPath, sourceCsv, label, icon, noPrefix);
   settings.statusLine = { type: "command", command };
 
   if (args.dryRun) {
